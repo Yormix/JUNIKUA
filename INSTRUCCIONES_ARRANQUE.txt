@@ -1,0 +1,76 @@
+JANIKUA / JUNIKUA - MODO REAL PARA TESTEO CON HARDWARE
+
+0) Servicios base (si el ordenador se reinicio)
+   sudo systemctl start mosquitto
+   /usr/lib/postgresql/17/bin/pg_ctl -D /tmp/opencode/janikua-pg \
+     -l /tmp/opencode/janikua-pg.log \
+     -o "-p 55432 -c listen_addresses=127.0.0.1 -c unix_socket_directories=/tmp" -w start
+   Comprobar puertos: ss -ltnp | rg ':1883|:55432'
+
+1) Dependencias (una sola vez)
+   cd ~/JUNIKUA/backend
+   python3 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   cd ~/JUNIKUA
+   npm install
+   El backend lee backend/.env automaticamente: ahi estan Postgres,
+   MQTT, credenciales de acceso y configuracion del gateway serie.
+
+2) API FastAPI (siempre primero)
+   cd ~/JUNIKUA/backend
+   .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+   Comprobar: curl http://127.0.0.1:8000/health
+   Debe devolver ok=true, mqtt=true, base_de_datos postgresql://...:55432/janikua
+   y el modo "referencia" con 1 receptor.
+
+3) Gateway serie (con el receptor ESP32 conectado por USB)
+   El receptor queda en /dev/ttyACM0 o /dev/ttyUSB0.
+   cd ~/JUNIKUA/backend
+   .venv/bin/python -m app.serial_gateway
+   El gateway detecta el puerto automaticamente, lee ALARMA y la publica
+   en MQTT: janikua/nodos/Receptor 1/evento
+   Para forzar el puerto: export JANIKUA_SERIAL_PORT=/dev/ttyACM0
+   Para forzar el nombre del nodo: export JANIKUA_SERIAL_NODO='Receptor 1'
+
+4) Frontend
+   cd ~/JUNIKUA
+   npm run dev -- --host 127.0.0.1 --port 5173
+   Abrir: http://127.0.0.1:5173
+   El front ya apunta a http://127.0.0.1:8000 y ws://127.0.0.1:8000/ws.
+
+5) Flujo real y pruebas manuales
+   Emisor -> LoRa -> receptor ESP32 -> USB -> gateway serie -> MQTT
+   -> FastAPI -> Postgres -> WebSocket -> mapa.
+
+   Prueba manual por MQTT, sin ESP32:
+     mosquitto_pub -h 127.0.0.1 -t 'janikua/nodos/Receptor 1/evento' -m ALARMA
+   Prueba manual por HTTP:
+     curl -X POST http://127.0.0.1:8000/lora -H 'Content-Type: application/json' \
+       -d '{"nodo_id":"Receptor 1","mensaje":"ALARMA","lat":19.432,"lng":-99.134,"bateria":92}'
+   Ver eventos:
+     curl http://127.0.0.1:8000/eventos
+
+   Con 1 receptor el evento se marca como metodo "referencia": se muestra
+   en las coordenadas del receptor con un radio amplio de incertidumbre.
+   No se calcula TDOA con un solo receptor; para TDOA hacen falta 3 nodos
+   con marca de tiempo PPS, definidos en JANIKUA_NODOS y JANIKUA_MIN_NODOS=3.
+
+6) Login y descarga de CSV
+   Las credenciales de prueba estan en backend/.env.
+   Iniciar sesion en la pantalla Acceso para habilitar Descargar CSV
+   en la seccion Historial.
+
+7) Prueba rapida sin hardware
+   curl -X POST http://127.0.0.1:8000/simular -H 'Content-Type: application/json' \
+     -d '{"lat":19.432,"lng":-99.134,"ruido_m":5}'
+   curl http://127.0.0.1:8000/eventos
+
+8) Detener
+   API:      Control+C en su terminal
+   Gateway:  Control+C en su terminal
+   Front:    Control+C en su terminal
+   MQTT:     sudo systemctl stop mosquitto
+   Postgres: /usr/lib/postgresql/17/bin/pg_ctl -D /tmp/opencode/janikua-pg stop -m fast
+
+Notas: Si se borra backend/.env, se pierde la configuracion real.
+No se ha subido nada a Git.
