@@ -9,10 +9,9 @@ export function useDatos() {
   const [error, setError] = useState(false);
   const cargar = () => {
     if (!API_URL) return;
-    setError(false);
     Promise.all([fetch(API_URL + "/eventos"), fetch(API_URL + "/nodos")])
       .then(rs => Promise.all(rs.map(r => { if (!r.ok) throw new Error(); return r.json(); })))
-      .then(([e, n]) => { setEv(e); setNodos(n); })
+      .then(([e, n]) => { setError(false); setEv(e); setNodos(n); })
       .catch(() => setError(true));
   };
   useEffect(() => {
