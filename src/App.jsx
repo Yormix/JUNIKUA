@@ -35,7 +35,7 @@ const css = `
 .jk{--tx:#EEF5F1;--mu:rgba(238,245,241,.68);--ln:rgba(255,255,255,.16);--gl:rgba(9,24,20,.5);--mint:#B9E3C6;--amb:#F2A04B;--agua:cubic-bezier(.22,1,.36,1);
   position:relative;min-height:100vh;padding:20px;color:var(--tx);font-family:'Space Grotesk',system-ui,sans-serif;background:#10231F;overflow:hidden}
 .jk *{box-sizing:border-box;margin:0}
-.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center bottom;image-rendering:auto;filter:blur(.35px) saturate(1.06)}
 .frame{position:relative;min-height:calc(100vh - 40px);border:2px solid var(--ln);border-radius:40px;padding:26px 36px 32px;display:flex;flex-direction:column;backdrop-filter:blur(1px)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .logo{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--tx);font:500 1.05rem 'Space Grotesk';letter-spacing:.14em;cursor:pointer}
